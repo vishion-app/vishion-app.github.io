@@ -144,8 +144,8 @@ input:not([type=checkbox]),textarea{width:100%;min-height:54px;border:0;border-r
 .ops{display:flex;flex-wrap:wrap;gap:8px}.ops .t[aria-pressed=true]{--f1:var(--ink);--f2:var(--ink);--tx:var(--bg);--r1:var(--ink);--r2:var(--ink);--r3:var(--ink)}
 .cod{text-align:center;letter-spacing:10px;text-indent:10px;font-size:34px!important;font-weight:800!important;min-height:76px!important;border-radius:24px!important}
 .muestra{border-radius:26px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--lin)}
-#guarda{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));width:fit-content;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 16px;z-index:9;font-weight:600;font-size:16px;display:flex;align-items:center;gap:14px;pointer-events:none}#guarda[hidden]{display:none}#guarda.mal{position:sticky;top:calc(10px + env(safe-area-inset-top));bottom:auto;width:calc(100% - 32px);margin:10px auto;padding:12px 12px 12px 18px;pointer-events:auto}#guarda span{flex:1;min-width:0;overflow-wrap:anywhere}#guarda small{display:block;font-size:15px;font-weight:500}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 18px;z-index:9;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;gap:14px}#toast button{margin:-8px -8px -8px auto;min-height:46px;padding:0 14px;border-radius:13px;background:var(--bg);color:var(--ink);font-weight:700;flex:none}#toast:has(button) span{text-align:left}
+#guarda{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));width:fit-content;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 16px;z-index:9;font-weight:600;font-size:16px;display:flex;align-items:center;gap:14px;pointer-events:none}#guarda[hidden]{display:none}#guarda.mal{position:sticky;top:calc(10px + env(safe-area-inset-top));bottom:auto;width:calc(100% - 32px);margin:10px auto;padding:12px 12px 12px 18px;pointer-events:auto}#guarda span{flex:1;min-width:0;overflow-wrap:anywhere}#guarda small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:500}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 18px;z-index:9;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;gap:14px}#toast button{margin:-8px -8px -8px auto;min-height:46px;padding:0 14px;border-radius:13px;background:var(--bg);color:var(--ink);font-weight:700;flex:none}#toast .ci{width:46px;padding:0;margin-left:-10px;background:none;color:inherit;display:grid;place-items:center}#toast:has(button) span{text-align:left}
 .cab .atr{order:-1;margin-left:-6px}
 #demo{background:var(--hue);padding:7px 16px;text-align:center;font-size:15px;color:var(--dim)}
 @media (max-width:379px){nav>button[data-op]{font-size:12px}}
@@ -266,11 +266,11 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', seguirTema
 // ---------- conexión ----------
 const SIN_SENAL = 'No hay conexión. Fijate la señal y probá de nuevo.';
 // Sin las cuentas de Google del navegador (omit): con varias abiertas, Google no sabe cuál usar y falla. Como texto simple, porque con otro tipo el navegador pregunta antes y Google no contesta
-const porInternet = (accion, datos) => fetch(API, { method: 'POST', body: JSON.stringify({ llave, accion, datos }), credentials: 'omit' }).then(r => { if (!r.ok) throw Error(r.status); return r.json() });
-const enviar = (accion, datos) => esDemo ? Promise.resolve(window.DEMO(accion, datos)) : API ? porInternet(accion, datos)
-  : new Promise((ok, mal) => google.script.run.withSuccessHandler(ok).withFailureHandler(mal).api(llave, accion, datos));
+const porInternet = (accion, datos, corta) => fetch(API, { method: 'POST', body: JSON.stringify({ llave, accion, datos, corta }), credentials: 'omit', keepalive: accion === 'sincronizar' }).then(r => { if (!r.ok) throw Error(r.status); return r.json() });
+const enviar = (accion, datos, corta = false) => esDemo ? Promise.resolve(window.DEMO(accion, datos)) : API ? porInternet(accion, datos, corta)
+  : new Promise((ok, mal) => google.script.run.withSuccessHandler(ok).withFailureHandler(mal).api(llave, accion, datos, corta));
 // Los pedidos salen de a uno y en orden: así una respuesta vieja nunca tapa a una más nueva
-let cola = Promise.resolve(), enVuelo = 0, guardando = 0, firme = null; // firme: lo último que dijo el servidor
+let cola = Promise.resolve(), enVuelo = 0, guardando = 0, firme = null, pedidos = 0; // firme: lo último que dijo el servidor, más lo que ya confirmó que guardó
 /**
  * Pide algo al servidor. Lo que está en FONDO no hace esperar: se controla acá, se ve cambiado enseguida y se guarda atrás.
  * Lo que vale es lo que contesta el servidor: si no se guardó, la pantalla vuelve a lo anterior.
@@ -278,13 +278,13 @@ let cola = Promise.resolve(), enVuelo = 0, guardando = 0, firme = null; // firme
 function pedir(accion, datos = {}) {
   const con = llave, f = Object.hasOwn(FONDO, accion) ? FONDO[accion] : null;
   if (f) { f.control && f.control(datos); const e = JSON.parse(JSON.stringify(E)); f.muestra(e, datos); guardando++; E = e; pintar() }
-  enVuelo++;
-  const p = cola.then(() => mandar(accion, datos, con)).then(r => { termina(!!f, r.estado); return r.r }, e => { termina(!!f); throw e });
+  enVuelo++; pedidos++;
+  const p = cola.then(() => mandar(accion, datos, con, !!f)).then(r => { if (r.guardado && firme) { const e = JSON.parse(JSON.stringify(firme)); f.muestra(e, datos); firme = e } termina(!!f, r.estado); despues(r); return r.r }, e => { termina(!!f); despues({}); throw e });
   cola = p.catch(() => {}); p.fondo = !!f; return p;
 }
-async function mandar(accion, datos, con) {
+async function mandar(accion, datos, con, corta) {
   let r; if (con !== llave) throw Error(FALTA); // salió mientras esperaba su turno
-  try { r = await enviar(accion, datos) } catch { throw Error(SIN_SENAL) }
+  try { r = await enviar(accion, datos, corta) } catch { throw Error(SIN_SENAL) }
   if (con !== llave) throw Error(FALTA); // salió mientras esperaba: esa respuesta ya no se muestra
   if (r.error === 'ENTRAR') { const habia = !!llave; afuera(habia ? 'Se cerró tu ingreso en este celular. Entrá de nuevo.' : ''); throw Error(FALTA) }
   if (r.error) throw Error(r.error);
@@ -293,12 +293,36 @@ async function mandar(accion, datos, con) {
 function termina(fondo, estado) {
   enVuelo--; if (fondo) guardando--; if (estado) firme = estado;
   if (!E && !estado || guardando || !(estado || fondo)) return; // con otro guardado en camino, se espera al último
-  const f = S.ficha, antes = f && verFicha(f); E = firme; alSoltar(() => { if (!E) return;
+  mostrarFirme();
+}
+function mostrarFirme() {
+  const f = S.ficha, antes = f && verFicha(f); E = firme; alSoltar(() => { if (!E) return; const q = $('#vista [data-si]'), si = q && { ...q.dataset };
     document.activeElement && document.activeElement.id === 'busca' ? listar() : pintar(); // si está buscando, no se le saca el teclado
+    if (si) { const b = [...document.querySelectorAll('#vista [data-a]')].find(x => x.dataset.a === si.a && x.dataset.id === si.id); if (b) seguro(b) } // ni se le olvida que ya preguntó "¿Seguro?"
     if (f && $('#dlg').open && S.ficha === f && res(f) && verFicha(f) !== antes && !$('#form [data-si]')) { const y = $('#dlg').scrollTop; formVer(res(f)); $('#dlg').scrollTop = y }
   });
 }
-const verFicha = id => JSON.stringify([{ ...res(id), evento: '' }, E.cobros.filter(c => c.reserva === id)]);
+/**
+ * Lo que el servidor deja para después de guardar, sin que nadie espere: traer los datos como quedaron en la planilla y rehacer los eventos del calendario.
+ * Van por afuera de la cola, para no demorar al próximo guardado. Si falla no se avisa: lo importante ya se guardó y se completa la próxima vez que se abre.
+ */
+let traer = false, agendar = false, agendando = false, reloj = 0;
+function despues(r) {
+  if (r.guardado) traer = true; if (r.porAgendar || r.estado && r.estado.porAgendar) agendar = true;
+  if (!enVuelo && (traer || agendar)) { clearTimeout(reloj); reloj = setTimeout(completar, traer ? 0 : 1000) }
+}
+async function completar() {
+  clearTimeout(reloj); if (enVuelo || !llave) return; // con otro guardado en camino, sigue cuando termine
+  const con = llave, n = pedidos, ya = agendar; if (ya) mandarAgenda(); // a la vez que los datos: traerlos tarda, y el calendario no tiene por qué esperarlos
+  if (traer) {
+    traer = false; let r; try { r = await enviar('estado', {}) } catch { traer = true; return } // sin señal: queda para el próximo guardado
+    if (con !== llave) return; if (n !== pedidos) { traer = true; if (!enVuelo) completar(); return } // se guardó algo mientras tanto: esto ya es viejo
+    if (!r.estado) return; firme = r.estado; mostrarFirme(); if (r.estado.porAgendar && !ya && !agendando) mandarAgenda(); // si ya se pidió, estos datos salieron antes de que terminara
+  }
+}
+function mandarAgenda() { const con = llave; agendar = false; agendando = true; enviar('sincronizar', {}).finally(() => agendando = false).then(r => { if (con === llave && r.r && r.r.quedan) despues({ porAgendar: r.r.quedan }) }, () => {}) }
+document.addEventListener('visibilitychange', () => { if (document.hidden && agendar && llave && !enVuelo) mandarAgenda() }); // se va de la app: que el calendario no quede para mañana
+const verFicha = id => JSON.stringify([{ ...res(id), evento: '', eventoSale: '' }, E.cobros.filter(c => c.reserva === id)]);
 // Redibujar justo mientras se toca un botón haría perder ese toque: se espera a que suelte
 let dedo = false, espera = null; const alSoltar = f => { if (dedo) espera = f; else f() };
 addEventListener('pointerdown', () => dedo = true, true); ['pointerup', 'pointercancel'].forEach(x => addEventListener(x, () => setTimeout(() => { dedo = false; const f = espera; espera = null; f && f() }, 60), true));
@@ -327,6 +351,12 @@ const FONDO = {
   guardarGasto: { control: d => falta(d.depto && d.importe > 0, 'Falta el departamento o el importe.'), muestra(e, d) {
     if (!e.gastos.some(g => g.id === d.id)) e.gastos.push({ ...d, fecha: d.fecha || e.hoy, concepto: d.concepto || 'Otro', cargo: e.yo.quien });
   } },
+  borrarCobro: { muestra(e, d) {
+    const c = e.cobros.find(x => x.id === d.id); if (!c) return; e.cobros = e.cobros.filter(x => x !== c);
+    const r = e.reservas.find(x => x.id === c.reserva); if (!r) return; r.cobrado = (+r.cobrado || 0) - (+c.importe || 0); r.saldo = (+r.total || 0) - r.cobrado;
+    e.avisos.forEach(a => { if (a.id === r.id && a.tipo === 'deuda') a.titulo = r.nombre + ' debe ' + $$(r.saldo) }); // si vuelve a faltar la seña, ese aviso lo trae el servidor
+  } },
+  borrarGasto: { muestra(e, d) { e.gastos = e.gastos.filter(g => g.id !== d.id) } },
   guardarServicio: { control(d) {
     falta(d.servicio, 'Falta el nombre del servicio.'); falta(d.auto === 'Sí' || d.activo === 'No' || d.dia >= 1 && d.dia <= 31, 'Poné el día del mes en que suele vencer (1 a 31).');
     falta(!E.servicios.some(x => x.id !== d.id && x.depto === d.depto && x.servicio === d.servicio), `Ese servicio ya está cargado en ${d.depto}.`);
@@ -337,9 +367,10 @@ const FONDO = {
   } },
   guardarAjustes: { control: d => falta(+d.comision >= 0 && +d.comision <= 100, 'La comisión tiene que estar entre 0 y 100.'), muestra: (e, d) => Object.assign(e, { comisionDe: d.comisionDe, comision: +d.comision || 0, inflacion: +d.inflacion || 0 }) }
 };
-function toast(t, boton, f) { // con botón dura más; si hay un formulario abierto va adentro, porque lo de afuera queda tapado
-  const x = $('#toast'), d = $('#dlg'); (d.open ? d : document.body).append(x); x.innerHTML = `<span>${esc(t)}</span>${boton ? `<button type="button" data-a="delAviso">${boton}</button>` : ''}`; toast.f = f; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => x.hidden = true, boton ? 9000 : 3500);
+function toast(t, boton, f, corto) { // con botón dura más y se puede cerrar; corto: se va antes, o al tocar en otro lado. Si hay un formulario abierto va adentro, porque lo de afuera queda tapado
+  const x = $('#toast'), d = $('#dlg'); (d.open ? d : document.body).append(x); x.innerHTML = `<span>${esc(t)}</span>${boton ? `<button type="button" data-a="delAviso">${boton}</button><button type="button" class="ci" data-a="cierraAviso" aria-label="Cerrar aviso">${ic('x', 20)}</button>` : ''}`; toast.f = f; toast.corto = corto; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => x.hidden = true, corto ? 5000 : boton ? 9000 : 3500);
 }
+addEventListener('pointerup', e => { const x = $('#toast'); if (toast.corto && !x.hidden && !x.contains(e.target)) x.hidden = true }, true); // deslizar no lo cierra: ahí llega pointercancel
 
 // ---------- formato ----------
 const $$ = n => { n = Math.round((Number(n) || 0) * 100) / 100; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) };
@@ -675,7 +706,7 @@ function dentro(f) { const s = S, nodos = [...$('#form').childNodes], y = $('#dl
 // Volver un paso; si no hay de dónde (se retomó un borrador), hace f
 const unoAtras = f => adentro() ? N.a(N.pila.length - 1) : f();
 function cerrarDlg() { const n = nivel, d = $('#dlg'), t = $('#toast'); nivel = null; if (d.contains(t)) document.body.append(t); if (d.open) d.close(); marcarG(); if (n !== null) N.olvida(n) }
-const guardaBorrador = () => borrador = { s: S, nodos: [...$('#form').childNodes], y: $('#dlg').scrollTop, t: $('#form h1').textContent, enviar: S.enviar }, avisaBorrador = () => toast('Quedó sin guardar', 'Seguir', seguir);
+const guardaBorrador = () => borrador = { s: S, nodos: [...$('#form').childNodes], y: $('#dlg').scrollTop, t: $('#form h1').textContent, enviar: S.enviar }, avisaBorrador = () => toast('Quedó sin guardar', 'Seguir', seguir, true); // no hace falta que insista: lo escrito también está en el +
 function salir() { // cerrar sin guardar: si había algo escrito, se puede retomar
   const b = S.sucio; if (b) guardaBorrador(); cerrarDlg(); if (b) avisaBorrador();
 }
@@ -683,18 +714,25 @@ function salir() { // cerrar sin guardar: si había algo escrito, se puede retom
 let fallidos = [];
 function marcarG() {
   const x = $('#guarda'), d = $('#dlg'), f = fallidos[0]; if (!x) return; const donde = d.open ? d : document.body; if (x.parentNode !== donde) donde.prepend(x); x.hidden = !guardando && !f; x.classList.toggle('mal', !!f);
-  const h = f ? `<span><b>No se guardó: ${esc(f.t)}</b><small>${esc(f.sobre ? f.sobre + '. ' : '')}${esc(f.error)}</small></span>${tecla(fallidos.length > 1 ? `Revisar (${fallidos.length})` : 'Revisar', 'revisarG')}` : '<span>Guardando…</span>';
+  const h = f ? `<span><b>${f.otra ? 'No se borró' : 'No se guardó'}</b><small>${esc([f.t, f.sobre].filter(Boolean).join(', '))}</small></span>${tecla(fallidos.length > 1 ? `Revisar (${fallidos.length})` : 'Revisar', 'revisarG')}` : '<span>Guardando…</span>';
   if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h }
 }
 function deFondo(p, b) { // b: el formulario tal como se mandó
   marcarG();
   p.then(() => { marcarG(); if (!$('#toast').hidden && $('#toast button')) return; // hay un aviso que espera respuesta: no se lo tapa
-    b.nueva && res(b.nueva) ? toast('Reserva guardada', 'Ver', () => res(b.nueva) && ($('#dlg').open ? 0 : formVer(res(b.nueva)))) : toast(esDemo ? 'Listo (en la demo no se guarda)' : 'Guardado');
+    b.nueva && res(b.nueva) ? toast('Reserva guardada', 'Ver', () => res(b.nueva) && ($('#dlg').open ? 0 : formVer(res(b.nueva)))) : toast(esDemo ? 'Listo (en la demo no se guarda)' : b.listo || 'Guardado');
   }, e => { if (e.message !== FALTA) fallidos.push({ ...b, error: e.message }); marcarG() });
 }
 function revisarG() { // vuelve a abrir lo que no se guardó, con lo escrito. Si hay otro formulario abierto, al terminar se vuelve a ese
-  const f = fallidos.shift(); if (!f) return; const encima = $('#dlg').open; if (encima) dentro();
+  const f = fallidos.shift(); if (!f) return; if (f.otra) { marcarG(); return toast(f.error, 'Reintentar', f.otra) } // un borrado no tiene formulario
+  const encima = $('#dlg').open; if (encima) dentro();
   S = f.s; S.enviar = f.enviar; S.sucio = true; S.encima = encima; $('#form').replaceChildren(...f.nodos); if (!adentro()) $('#form .atr')?.remove(); abrirDlg(); $('#dlg').scrollTop = f.y; marcarG(); error(Error(f.error));
+}
+// Se ve borrado enseguida. Si no se pudo, vuelve a aparecer y queda el aviso
+function borrar(accion, id) {
+  const c = accion === 'borrarCobro' && E.cobros.find(x => x.id === id), g = accion === 'borrarGasto' && E.gastos.find(x => x.id === id), x = c || g; if (!x) return;
+  const p = pedir(accion, { id }), f = c && S.ficha === c.reserva && $('#dlg').open && res(S.ficha); if (f) { const y = $('#dlg').scrollTop; formVer(f); $('#dlg').scrollTop = y }
+  deFondo(p, { listo: c ? 'Cobro borrado' : 'Gasto borrado', t: (c ? 'Cobro de ' : 'Gasto de ') + $$(x.importe), sobre: c ? (res(c.reserva) || {}).nombre : g.concepto, otra: () => borrar(accion, id) });
 }
 addEventListener('beforeunload', e => { if (guardando || fallidos.length) e.preventDefault() });
 function seguir() { const b = borrador; if (!b) return; if ($('#dlg').open && S.ficha) dentro(); borrador = null; S = b.s; S.enviar = b.enviar; $('#form').replaceChildren(...b.nodos); if (!adentro()) $('#form .atr')?.remove(); const ok = $('#ok'); if (ok) ok.disabled = false; $('#toast').hidden = true; abrirDlg(); $('#dlg').scrollTop = b.y }
@@ -846,8 +884,8 @@ function formCuenta(v, nueva) {
   const mia = v.id === E.yo.mail, cel = v.celulares; S = { sinB: true, cuenta: v.id }; const si = String(v.calendarios).split(', ').filter(Boolean), ds = E.deptos.filter(d => si.includes(d.depto)), no = v.entro ? E.deptos.filter(d => !si.includes(d.depto)) : [];
   const titulo = nueva ? 'Listo, ya entraste' : esc(v.quien || (mia ? 'Tu cuenta' : v.id));
   const cuerpo = `${nueva ? `<p style="padding:0 6px;overflow-wrap:anywhere">Los avisos te llegan a <b>${esc(v.id)}</b>. Dejá marcados los que quieras recibir.</p>` : titulo === esc(v.id) ? '' : `<p class="dim" style="padding:0 6px;overflow-wrap:anywhere">${esc(v.id)}</p>`}${nueva ? v.quien ? '' : campo('nombre', 'Tu nombre', '', NOMBRE_IN + ' placeholder="Para saber quién hizo cada cosa"') : `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">${campo('nombre', 'Nombre', v.quien, NOMBRE_IN)}${tecla(v.quien ? 'Cambiar' : 'Guardar', 'nombreV', 'style="min-height:54px"')}</div>`}${v.entro ? '' : '<p class="nota">Todavía no entró. Pasale el link de la app: entra con este mail.</p>'}${sub('Avisos por mail')}<div class="lis">${Object.entries(AVISOS).map(([k, [t, x]]) => `<div class="srv"><label class="tog" style="flex:1"><input type="checkbox" data-a="avisoV" data-v="${k}"${v[k] === 'Sí' ? ' checked' : ''}><span><b>${t}</b><small class="dim">${x}</small></span></label>${mia ? tecla('Ver', 'muestraV', `data-v="${k}" aria-label="Ver cómo llega: ${t}"`) : ''}</div>`).join('')}</div>
-    ${mia && ds.length ? `${sub('Google Calendar')}<div class="lis">${ds.map(d => `<div class="srv" style="${ct(d.depto)}"><span class="punto"></span><span><b>${esc(d.depto)}</b></span>${d.calendario ? `<a class="t" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(d.calendario)}">Agregar</a>` : tecla('Agregar', 'sinCal')}</div>`).join('')}</div><p class="dim" style="padding:0 6px">${nueva ? 'Ya los compartimos con vos. ' : ''}Tocá Agregar en cada uno, una sola vez. También te llega la invitación de Google por mail.</p>` : ''}
-    ${no.length ? `<p class="nota">No pudimos compartir ${no.map(d => esc(d.depto)).join(' ni ')}: ese calendario es de otra persona. Pedile que lo comparta con ${esc(v.id)} desde Google Calendar.</p>` : ''}
+    ${mia && ds.length ? `${sub('Google Calendar')}<div class="lis">${[...new Set(ds.map(d => d.calendario))].map((c, i, cs) => { const de = ds.filter(d => d.calendario === c); return `<div class="srv"><span style="flex:1"><b>${cs.length > 1 ? de.map(d => esc(d.depto)).join(', ') : 'Calendario de Vishion'}</b><small class="dim" style="display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px">${de.map(d => `<span style="${ct(d.depto)};display:inline-flex;align-items:center;gap:6px"><span class="punto"></span>${esc(d.depto)}</span>`).join('')}</small></span>${c ? `<a class="t" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(c)}">Agregar</a>` : tecla('Agregar', 'sinCal')}</div>` }).join('')}</div><p class="dim" style="padding:0 6px">${nueva ? 'Ya lo compartimos con vos. ' : ''}Tocá Agregar una sola vez. Después lo mostrás o lo ocultás cuando quieras desde Google Calendar.</p>` : ''}
+    ${no.length ? `<p class="nota">No pudimos compartir el calendario${mia ? '. Salí de la app y volvé a entrar para probar de nuevo' : ' con esta persona. Pedile que salga de la app y vuelva a entrar'}.</p>` : ''}
     ${nueva ? '<p class="dim" style="padding:0 6px">Lo podés cambiar cuando quieras en Cuentas, Ajustes.</p>' : `${cel.length ? `${sub('Dónde está abierta')}<div class="lis">${cel.map(c => `<div class="srv"><span class="ico" style="--c:var(--tile);--t:var(--ink)">${ic('celu', 23)}</span><span><b>${esc(c.aparato)}</b><small class="dim">${c.este ? 'Es este' : c.visto === E.hoy ? 'Usado hoy' : 'Usado el ' + corta(c.visto)}</small></span></div>`).join('')}</div>` : ''}
     ${E.yo.administra && !mia && !v.fija ? `<div class="lis"><div class="srv"><label class="tog" style="flex:1"><input type="checkbox" data-a="administraV"${v.administra === 'Sí' ? ' checked' : ''}><span><b>Administra</b><small class="dim">Suma y quita personas, ve qué hizo cada uno y recibe la copia semanal de los datos</small></span></label></div></div>` : ''}
     ${E.yo.administra ? `<div>${tecla(mia ? 'Ver qué hice' : 'Ver qué hizo', 'actividad', `data-v="${esc(v.id)}"`, 'g')}</div>` : ''}${cel.some(c => !c.este) ? `<div>${tecla(mia ? 'Cerrar en los demás aparatos' : 'Cerrar en todos sus aparatos', 'cerrarCel', '', 'g')}</div>` : ''}${mia ? esDemo ? '' : `<div>${tecla('Salir en este aparato', 'afuera', '', 'rojo')}</div>` : v.fija ? '' : `<div>${tecla('Quitarle el acceso', 'quitarV', '', 'rojo')}</div>`}<p class="err" id="err" role="alert" hidden></p>`}`;
@@ -923,7 +961,7 @@ function puerta(html, espera, hacer, x = 0) {
 // ---------- eventos ----------
 const res = id => E.reservas.find(x => x.id === id), fac = id => E.facturas.find(x => x.id === id), marcar = b => b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
 const HACER = {
-  tab: b => irA(b.dataset.v), pagos: () => { cuenta = 'pagos'; irA('cuentas') }, volver: () => unoAtras(cerrarDlg), seguir, delAviso: () => { $('#toast').hidden = true; if (toast.f) toast.f() }, filtro: b => { filtro = filtro === b.dataset.v ? '' : b.dataset.v; pintar() }, cuenta: b => { cuenta = b.dataset.v; pintar() }, modo: b => { N.olvida(1); modo = b.dataset.v; LS.set('modo', modo); pintar() },
+  tab: b => irA(b.dataset.v), pagos: () => { cuenta = 'pagos'; irA('cuentas') }, volver: () => unoAtras(cerrarDlg), seguir, delAviso: () => { $('#toast').hidden = true; if (toast.f) toast.f() }, cierraAviso: () => $('#toast').hidden = true, filtro: b => { filtro = filtro === b.dataset.v ? '' : b.dataset.v; pintar() }, cuenta: b => { cuenta = b.dataset.v; pintar() }, modo: b => { N.olvida(1); modo = b.dataset.v; LS.set('modo', modo); pintar() },
   tema: () => { ponerTema(oscuro() ? 'claro' : 'oscuro'); pintar() }, elegirTema: b => { ponerTema(b.dataset.v); marcar(b); G.selectores($('#form')); pintar() },
   sumarV: () => { dentro(); formSumar() }, actividad: b => { b.disabled = true; formActividad(b.dataset.v).catch(error).finally(() => b.disabled = false) }, otroMail: () => N.a(0),
   nombreV: async b => { const v = S.cuenta, s = S; b.disabled = true; try { await pedir('cambiarNombre', { mail: v, nombre: $('#nombre').value }); if (s === S) formCuenta(cuentaDe(v)); toast('Nombre guardado') } catch (e) { b.disabled = false; toast(e.message) } },
@@ -942,7 +980,7 @@ const HACER = {
   ver: b => formVer(res(b.dataset.id)), cobrar: b => formCobrar(res(b.dataset.id)), pagar: b => formPagar(fac(b.dataset.id)), irPagar: b => formPagar(fac(b.dataset.id), true), linkPago: b => formLink(E.servicios.find(s => s.id === b.dataset.id)),
   copiar: async b => { const v = b.dataset.v; toast(await copiarTexto(v) ? 'Copiado: ' + v : 'No se pudo copiar. El número es ' + v) }, fecha: b => formFactura(fac(b.dataset.id)), factura: () => formFactura(), gasto: b => formGasto(b.dataset.c), servicio: b => formServicio(E.servicios.find(s => s.id === b.dataset.id), b.dataset.d), ajustes: () => formAjustes(), cerrar: salir, revisarG: () => revisarG(),
   omitir: b => hacer(b, 'omitirFactura', { id: b.dataset.id }, 'Listo, este mes no se avisa', () => pedir('deshacerPago', { id: b.dataset.id }).then(() => toast('Volvió a pendiente')).catch(e => toast(e.message))), deshacer: b => hacer(b, 'deshacerPago', { id: b.dataset.id }, 'Volvió a pendiente'),
-  borrarGasto: b => seguro(b) && hacer(b, 'borrarGasto', { id: b.dataset.id }, 'Gasto borrado'), borrarCobro: b => seguro(b) && hacer(b, 'borrarCobro', { id: b.dataset.id }, 'Cobro borrado'),
+  borrarGasto: b => seguro(b) && borrar('borrarGasto', b.dataset.id), borrarCobro: b => seguro(b) && borrar('borrarCobro', b.dataset.id),
   cancelar: b => seguro(b) && hacer(b, 'cancelarReserva', { id: b.dataset.id }, 'Reserva cancelada'), renombrar: b => hacer(b, 'renombrarDepto', { viejo: b.dataset.v, nuevo: b.previousElementSibling.value }, 'Nombre cambiado'),
   depto: b => { S.sucio = true; S.depto = b.dataset.v; $('#deps').innerHTML = filtros('depto', S.depto) }, op: b => { S.sucio = true; S[b.dataset.k] = b.dataset.v; marcar(b) }
 };
@@ -960,7 +998,7 @@ function irA(v) { // Hoy es la raíz: desde cualquier sección, atrás vuelve ah
   if (v === vista) { if (N.pila.length > 1) N.a(1); if (v === 'calendario' && dia !== E.hoy) irDia(E.hoy); return scrollTo({ top: 0, behavior: 'smooth' }) }
   const y = scrollY; if (v === 'hoy') return N.a(0); if (N.pila.length) N.a(1); else N.entra(() => { vista = 'hoy'; pintar(); scrollTo(0, y) }); vista = v; pintar(); scrollTo(0, 0);
 }
-async function hacer(b, accion, datos, listo, revierte) { b.disabled = true; const s = S; try { if (accion === 'renombrarDepto') filtro = ''; await pedir(accion, datos); if (accion === 'renombrarDepto') { b.disabled = false; b.dataset.v = datos.nuevo } else if ($('#dlg').open && s === S) { if (accion === 'borrarCobro' && S.ficha) { const y = $('#dlg').scrollTop; formVer(res(S.ficha)); $('#dlg').scrollTop = y } else accion === 'quitarPersona' ? unoAtras(cerrarDlg) : cerrarDlg() } toast(listo, revierte && 'Deshacer', revierte) } catch (e) { b.disabled = false; if (e.message === FALTA) return; $('#dlg').open ? error(e) : toast(e.message) } }
+async function hacer(b, accion, datos, listo, revierte) { b.disabled = true; const s = S; try { if (accion === 'renombrarDepto') filtro = ''; await pedir(accion, datos); if (accion === 'renombrarDepto') { b.disabled = false; b.dataset.v = datos.nuevo } else if ($('#dlg').open && s === S) accion === 'quitarPersona' ? unoAtras(cerrarDlg) : cerrarDlg(); toast(listo, revierte && 'Deshacer', revierte) } catch (e) { b.disabled = false; if (e.message === FALTA) return; $('#dlg').open ? error(e) : toast(e.message) } }
 const error = e => { const x = $('#err'); if (x) { x.textContent = e.message; x.hidden = false; x.scrollIntoView({ block: 'nearest' }) } };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) HACER[b.dataset.a](b) });
 $('#form').addEventListener('input', e => {
