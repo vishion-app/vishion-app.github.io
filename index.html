@@ -90,6 +90,8 @@ a{color:inherit}
 .ico{width:44px;height:44px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;flex:none}
 .lis{background:var(--sup);border-radius:26px;padding:3px 14px}
 button.srv{width:100%;text-align:left}
+.conauto{display:none}#form:has(#auto:checked) .conauto{display:grid;gap:8px}
+.srv:has(>.bots){flex-wrap:wrap}.srv>.bots{flex:1 0 100%;display:flex;gap:8px}.bots .t{flex:1 1 0;padding:0 8px}
 .nota{background:var(--sup);border-radius:22px;padding:12px 18px}
 .nums{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-variant-numeric:tabular-nums}.nums b,.nums em{text-align:right;font-style:normal}
 /* Números: lo que entra y lo que sale (el costo siempre lleva el menos) */
@@ -142,6 +144,7 @@ input:not([type=checkbox]),textarea{width:100%;min-height:54px;border:0;border-r
 .ops{display:flex;flex-wrap:wrap;gap:8px}.ops .t[aria-pressed=true]{--f1:var(--ink);--f2:var(--ink);--tx:var(--bg);--r1:var(--ink);--r2:var(--ink);--r3:var(--ink)}
 .cod{text-align:center;letter-spacing:10px;text-indent:10px;font-size:34px!important;font-weight:800!important;min-height:76px!important;border-radius:24px!important}
 .muestra{border-radius:26px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--lin)}
+#guarda{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));width:fit-content;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 16px;z-index:9;font-weight:600;font-size:16px;display:flex;align-items:center;gap:14px;pointer-events:none}#guarda[hidden]{display:none}#guarda.mal{position:sticky;top:calc(10px + env(safe-area-inset-top));bottom:auto;width:calc(100% - 32px);margin:10px auto;padding:12px 12px 12px 18px;pointer-events:auto}#guarda span{flex:1;min-width:0;overflow-wrap:anywhere}#guarda small{display:block;font-size:15px;font-weight:500}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 18px;z-index:9;text-align:center;font-weight:600;display:flex;align-items:center;justify-content:center;gap:14px}#toast button{margin:-8px -8px -8px auto;min-height:46px;padding:0 14px;border-radius:13px;background:var(--bg);color:var(--ink);font-weight:700;flex:none}#toast:has(button) span{text-align:left}
 .cab .atr{order:-1;margin-left:-6px}
 #demo{background:var(--hue);padding:7px 16px;text-align:center;font-size:15px;color:var(--dim)}
@@ -156,6 +159,7 @@ input:not([type=checkbox]),textarea{width:100%;min-height:54px;border:0;border-r
 <nav id="nav" data-desliza="nav" aria-label="Secciones" hidden></nav>
 <dialog id="dlg" tabindex="-1"><form id="form" novalidate></form></dialog>
 <div id="toast" role="status" hidden></div>
+<div id="guarda" role="status" hidden></div>
 
 <script>
 {
@@ -236,7 +240,7 @@ const IC = {
   mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', izq: 'M14.500 6 8.500 12l6 6', der: 'M9.500 6l6 6-6 6', x: 'M6 6l12 12M18 6 6 18', ok: 'M5 12.500l4.500 4.500L19 7.500', msj: 'M4 20l1.300-4A8 8 0 1 1 8.500 19z', tel: 'M6 4h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2L20 15v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z', lapiz: 'M5 19l1-4L16.500 4.500l3 3L9 18z',
   aj: 'M10.4 5.3L10.5 2.8L13.5 2.8L13.6 5.3L15.6 6.1L17.4 4.4L19.6 6.6L17.9 8.4L18.7 10.4L21.2 10.5L21.2 13.5L18.7 13.6L17.9 15.6L19.6 17.4L17.4 19.6L15.6 17.9L13.6 18.7L13.5 21.2L10.5 21.2L10.4 18.7L8.4 17.9L6.6 19.6L4.4 17.4L6.1 15.6L5.3 13.6L2.8 13.5L2.8 10.5L5.3 10.4L6.1 8.4L4.4 6.6L6.6 4.4L8.4 6.1zM14.800 12a2.800 2.800 0 1 1-5.600 0 2.800 2.800 0 0 1 5.600 0z', luna: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z', sol: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400', mail: 'M6.500 5.500h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3zM4.500 7.500l7.500 5.500 7.500-5.500', pegar: 'M8 5H6.500A1.500 1.500 0 0 0 5 6.500v13A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-13A1.500 1.500 0 0 0 17.500 5H16M9.500 3h5A1.500 1.500 0 0 1 16 4.500v1A1.500 1.500 0 0 1 14.500 7h-5A1.500 1.500 0 0 1 8 5.500v-1A1.500 1.500 0 0 1 9.500 3zM9 12h6M9 16h4',
   Luz: 'M13 3 5 13.500h6L10 21l8-10.500h-6z', Agua: 'M12 3.500c3.500 4.200 5.800 7 5.800 10.200a5.800 5.800 0 0 1-11.600 0C6.200 10.500 8.500 7.700 12 3.500z', Gas: 'M12 3c.5 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.300-4 2.300-5 .3 1.800 1 2.600 2 3C11.500 9 10.500 6 12 3z', Expensas: 'M6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500V20M4 20h16M10 20v-3.500h4V20M9.500 8h1M13.500 8h1M9.500 12h1M13.500 12h1', Wifi: 'M4 10a12 12 0 0 1 16 0M7 13.500a7.500 7.500 0 0 1 10 0M10 17a3 3 0 0 1 4 0M12 20h.01', Municipal: 'M4 9.500 12 4l8 5.500zM6 12v5M10 12v5M14 12v5M18 12v5M4 20h16', otro: 'M6 3.500h12V21l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5'
-  ,persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c.6-3.600 3.600-5.500 7.500-5.500s6.900 1.900 7.500 5.500', celu: 'M8.500 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2'
+  ,sale: 'M7.500 16.500 16.500 7.500M9 7.500h7.500V15', copiar: 'M9 9.500h9.500V20H9zM15 9.500V4.500H5.500V15H9', persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c.6-3.600 3.600-5.500 7.500-5.500s6.900 1.900 7.500 5.500', celu: 'M8.500 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2'
 }; IC.ARBA = IC.Municipal;
 const ic = (n, s = 24, w = 2.1) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="${Object.hasOwn(IC, n) ? IC[n] : IC.otro}"/></svg>`;
 
@@ -265,14 +269,74 @@ const SIN_SENAL = 'No hay conexión. Fijate la señal y probá de nuevo.';
 const porInternet = (accion, datos) => fetch(API, { method: 'POST', body: JSON.stringify({ llave, accion, datos }), credentials: 'omit' }).then(r => { if (!r.ok) throw Error(r.status); return r.json() });
 const enviar = (accion, datos) => esDemo ? Promise.resolve(window.DEMO(accion, datos)) : API ? porInternet(accion, datos)
   : new Promise((ok, mal) => google.script.run.withSuccessHandler(ok).withFailureHandler(mal).api(llave, accion, datos));
-async function pedir(accion, datos) {
-  let r; const con = llave;
-  try { r = await enviar(accion, datos || {}) } catch { throw Error(SIN_SENAL) }
+// Los pedidos salen de a uno y en orden: así una respuesta vieja nunca tapa a una más nueva
+let cola = Promise.resolve(), enVuelo = 0, guardando = 0, firme = null; // firme: lo último que dijo el servidor
+/**
+ * Pide algo al servidor. Lo que está en FONDO no hace esperar: se controla acá, se ve cambiado enseguida y se guarda atrás.
+ * Lo que vale es lo que contesta el servidor: si no se guardó, la pantalla vuelve a lo anterior.
+ */
+function pedir(accion, datos = {}) {
+  const con = llave, f = Object.hasOwn(FONDO, accion) ? FONDO[accion] : null;
+  if (f) { f.control && f.control(datos); const e = JSON.parse(JSON.stringify(E)); f.muestra(e, datos); guardando++; E = e; pintar() }
+  enVuelo++;
+  const p = cola.then(() => mandar(accion, datos, con)).then(r => { termina(!!f, r.estado); return r.r }, e => { termina(!!f); throw e });
+  cola = p.catch(() => {}); p.fondo = !!f; return p;
+}
+async function mandar(accion, datos, con) {
+  let r; if (con !== llave) throw Error(FALTA); // salió mientras esperaba su turno
+  try { r = await enviar(accion, datos) } catch { throw Error(SIN_SENAL) }
   if (con !== llave) throw Error(FALTA); // salió mientras esperaba: esa respuesta ya no se muestra
   if (r.error === 'ENTRAR') { const habia = !!llave; afuera(habia ? 'Se cerró tu ingreso en este celular. Entrá de nuevo.' : ''); throw Error(FALTA) }
   if (r.error) throw Error(r.error);
-  if (r.estado) { E = r.estado; pintar() } return r.r;
+  return r;
 }
+function termina(fondo, estado) {
+  enVuelo--; if (fondo) guardando--; if (estado) firme = estado;
+  if (!E && !estado || guardando || !(estado || fondo)) return; // con otro guardado en camino, se espera al último
+  const f = S.ficha, antes = f && verFicha(f); E = firme; alSoltar(() => { if (!E) return;
+    document.activeElement && document.activeElement.id === 'busca' ? listar() : pintar(); // si está buscando, no se le saca el teclado
+    if (f && $('#dlg').open && S.ficha === f && res(f) && verFicha(f) !== antes && !$('#form [data-si]')) { const y = $('#dlg').scrollTop; formVer(res(f)); $('#dlg').scrollTop = y }
+  });
+}
+const verFicha = id => JSON.stringify([{ ...res(id), evento: '' }, E.cobros.filter(c => c.reserva === id)]);
+// Redibujar justo mientras se toca un botón haría perder ese toque: se espera a que suelte
+let dedo = false, espera = null; const alSoltar = f => { if (dedo) espera = f; else f() };
+addEventListener('pointerdown', () => dedo = true, true); ['pointerup', 'pointercancel'].forEach(x => addEventListener(x, () => setTimeout(() => { dedo = false; const f = espera; espera = null; f && f() }, 60), true));
+
+// Lo que se guarda de fondo. control: lo que se puede avisar antes de cerrar. muestra: cómo queda en la pantalla mientras tanto; fechas estimadas y costos los trae el servidor
+const falta = (ok, m) => { if (!ok) throw Error(m) }, poner = (l, id, x, nuevo) => { const v = l.find(y => y.id === id); v ? Object.assign(v, x) : l.push({ ...nuevo, id, ...x }) };
+const horaAca = () => new Date().toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const FONDO = {
+  guardarReserva: { muestra(e, d) {
+    const n = difer(d.entrada, d.salida), v = e.reservas.find(r => r.id === d.id), cobrado = v ? +v.cobrado || 0 : +d.sena || 0, total = n * (+d.porNoche || 0) + (+d.limpieza || 0) + (+d.blanqueria || 0), { sena, ...x } = d; if (!x.minuta) delete x.minuta;
+    poner(e.reservas, d.id, { ...x, noches: n, total, cobrado, saldo: total - cobrado }, { estado: 'Activa', cargo: e.yo.quien });
+    if (!v && cobrado) e.cobros.push({ id: d.id + '-S', reserva: d.id, fecha: e.hoy, importe: cobrado, cargo: e.yo.quien });
+  } },
+  cobrar: { control: d => falta(d.importe > 0, 'Poné cuánto cobraste.'), muestra(e, d) {
+    const r = e.reservas.find(x => x.id === d.id); if (!r || e.cobros.some(c => c.id === d.cobroId)) return;
+    r.cobrado = (+r.cobrado || 0) + d.importe; r.saldo = (+r.total || 0) - r.cobrado; e.cobros.push({ id: d.cobroId, reserva: d.id, fecha: e.hoy, importe: d.importe, cargo: e.yo.quien });
+    e.avisos = e.avisos.filter(a => a.id !== d.id || !(a.tipo === 'sena' || a.tipo === 'deuda' && r.saldo <= 0)); e.avisos.forEach(a => { if (a.id === d.id && a.tipo === 'deuda') a.titulo = r.nombre + ' debe ' + $$(r.saldo) });
+  } },
+  pagarFactura: { control(d) { const f = E.facturas.find(x => x.id === d.id); falta(d.importe > 0 || f && srvDe(f).auto === 'Sí', 'Poné cuánto se pagó.') }, muestra(e, d) {
+    const f = e.facturas.find(x => x.id === d.id); if (!f) return; f.importe = d.importe || '';
+    if (f.estado !== 'Pagada') Object.assign(f, { estado: 'Pagada', pagadaEl: e.hoy, pagadaHora: horaAca(), cargo: e.yo.quien }); e.avisos = e.avisos.filter(a => a.id !== d.id);
+  } },
+  guardarFactura: { control(d) { falta(d.depto && d.servicio, 'Elegí el departamento y el servicio.'); falta(d.vence, 'Falta la fecha de vencimiento.') }, muestra(e, d) {
+    const v = e.facturas.find(x => x.id === d.id); poner(e.facturas, d.id, { depto: d.depto, servicio: d.servicio, vence: d.vence, ...(v && !('importe' in d) ? {} : { importe: d.importe || '' }), ...(v && v.vence === d.vence ? {} : { vence2: '', origen: 'A mano' }) }, { estado: 'Pendiente', periodo: '', pagadaEl: '', pagadaHora: '', cargo: '', numero: '' });
+  } },
+  guardarGasto: { control: d => falta(d.depto && d.importe > 0, 'Falta el departamento o el importe.'), muestra(e, d) {
+    if (!e.gastos.some(g => g.id === d.id)) e.gastos.push({ ...d, fecha: d.fecha || e.hoy, concepto: d.concepto || 'Otro', cargo: e.yo.quien });
+  } },
+  guardarServicio: { control(d) {
+    falta(d.servicio, 'Falta el nombre del servicio.'); falta(d.auto === 'Sí' || d.activo === 'No' || d.dia >= 1 && d.dia <= 31, 'Poné el día del mes en que suele vencer (1 a 31).');
+    falta(!E.servicios.some(x => x.id !== d.id && x.depto === d.depto && x.servicio === d.servicio), `Ese servicio ya está cargado en ${d.depto}.`);
+  }, muestra(e, d) {
+    const v = e.servicios.find(x => x.id === d.id) || {}, x = { ...d, confirmar: 'No' };
+    if ('link' in d) x.linkPago = d.link || v.linkSiempre || ''; if (d.auto === 'Sí' && d.estimado > 0 && !v.ultimoMail) x.ultimo = d.estimado;
+    poner(e.servicios, d.id, x, { ultimo: 0, fechas: '' });
+  } },
+  guardarAjustes: { control: d => falta(+d.comision >= 0 && +d.comision <= 100, 'La comisión tiene que estar entre 0 y 100.'), muestra: (e, d) => Object.assign(e, { comisionDe: d.comisionDe, comision: +d.comision || 0, inflacion: +d.inflacion || 0 }) }
+};
 function toast(t, boton, f) { // con botón dura más; si hay un formulario abierto va adentro, porque lo de afuera queda tapado
   const x = $('#toast'), d = $('#dlg'); (d.open ? d : document.body).append(x); x.innerHTML = `<span>${esc(t)}</span>${boton ? `<button type="button" data-a="delAviso">${boton}</button>` : ''}`; toast.f = f; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => x.hidden = true, boton ? 9000 : 3500);
 }
@@ -310,9 +374,17 @@ const fecha = i => `<span class="fec">${dsem(i)}<i>${+i.slice(8)}</i></span>`;
 const filtros = (a, v, todos) => `<div class="filt">${E.deptos.map(d => `<button type="button" data-a="${a}" data-v="${esc(d.depto)}" style="${ct(d.depto)}" aria-pressed="${todos ? !v || v === d.depto : v === d.depto}">${v === d.depto && !todos ? ic('ok', 18, 2.8) : ''}<span class="punto"></span>${esc(d.depto)}</button>`).join('')}</div>`;
 const persona = (r, i) => `<button type="button" class="per" data-a="ver" data-id="${esc(r.id)}" style="${ct(r.depto)}">${fecha(i || r.entrada)}<div><b>${esc(r.nombre)}</b><small>${esc(r.depto)}, ${i === r.salida ? 'se va' : noches(r.noches)}</small></div><div class="der">${r.saldo > 0 ? `<small>debe</small>${$$(r.saldo)}` : ic('ok', 22, 2.6)}</div></button>`;
 const srvDe = f => E.servicios.find(x => x.depto === f.depto && x.servicio === f.servicio) || {}, limite = f => f.vence2 && f.vence < E.hoy ? f.vence2 : f.vence;
+// Con qué comparar mientras no se sabe el importe: el último pago de verdad o, si nunca hubo, el importe que se conozca
+const ultimoDe = (s, ver = $$) => s.ultimoPago ? 'Último pagado: ' + ver(s.ultimoPago) : s.ultimo ? 'Último conocido: ' + ver(s.ultimo) : '';
+// El link sale de la planilla: se controla también acá, porque por ahí se paga. Igual que linkSeguro, en el servidor
+const linkOk = x => typeof x === 'string' && x.length <= 500 && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([\/?#][^\s"'<>\\]*)?$/i.test(x);
+// Con débito automático no se ofrece ir a pagar: se pagaría dos veces
+const irAPagar = (f, s, d = '', c = '') => s.auto === 'Sí' || !s.id ? '' : linkOk(s.linkPago) ? `<a class="t ${c}" href="${esc(s.linkPago)}" target="_blank" rel="noopener noreferrer" ${d} aria-label="Ir a pagar ${esc(f.servicio)}, ${esc(f.depto)}. Se abre en otra pestaña">Ir a pagar${ic('sale', 20)}</a>` : tecla('Cargar link', 'linkPago', `data-id="${esc(s.id)}" aria-label="Cargar el link para pagar ${esc(f.servicio)}, ${esc(f.depto)}"`, c);
+// Los sitios piden el número sin barras ni guiones
+const copiarCuenta = (c, t) => tecla(ic('copiar', 20) + t, 'copiar', `data-v="${esc(/^[\d\s.\/-]+$/.test(c) ? String(c).replace(/\D/g, '') : c)}" aria-label="Copiar el número de cuenta ${esc(c)}"`);
 function filaPago(f) {
-  const v = limite(f), n = difer(E.hoy, v), tip = f.origen === 'Fecha típica', u = srvDe(f).ultimo, pa = f.estado === 'Pagada';
-  return `<div class="srv" style="${ct(f.depto)}"><span class="ico">${ic(f.servicio, 23)}</span><span><b>${esc(f.servicio)}${f.importe ? ', ' + $$(pa ? f.importe : Math.floor(f.importe)) : ''}</b><small class="dim">${esc(f.depto)}</small><small class="${pa || n >= 0 ? 'dim' : 'rojo'}">${pa ? `Pagado el ${corta(f.pagadaEl)}` + (f.cargo ? ', ' + esc(f.cargo) : '') : n < 0 ? (tip ? 'Solía vencer el ' : 'Venció el ') + corta(v).replace(/^\S+\s/, '') : n === 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : (tip ? 'Suele vencer el ' : 'Vence el ') + corta(v).replace(/^\S+\s/, '')}</small>${!f.importe && !pa && u ? `<small class="dim">La última, ${$$(Math.round(u))}</small>` : ''}</span>${tecla(pa ? 'Corregir' : 'Registrar pago', 'pagar', `data-id="${esc(f.id)}" aria-label="${pa ? 'Corregir' : 'Registrar'} pago de ${esc(f.servicio)}, ${esc(f.depto)}"`)}</div>`;
+  const v = limite(f), n = difer(E.hoy, v), tip = f.origen === 'Fecha típica', s = srvDe(f), pa = f.estado === 'Pagada', reg = tecla(pa ? 'Corregir' : 'Registrar pago', 'pagar', `data-id="${esc(f.id)}" aria-label="${pa ? 'Corregir' : 'Registrar'} pago de ${esc(f.servicio)}, ${esc(f.depto)}"`);
+  return `<div class="srv" style="${ct(f.depto)}"><span class="ico">${ic(f.servicio, 23)}</span><span><b>${esc(f.servicio)}${f.importe ? ', ' + $$(pa ? f.importe : Math.floor(f.importe)) : ''}</b><small class="dim">${esc(f.depto)}</small><small class="${pa || n >= 0 ? 'dim' : 'rojo'}">${pa ? `Pagado el ${corta(f.pagadaEl)}` + (/^\d\d:\d\d$/.test(f.pagadaHora) ? ' a las ' + f.pagadaHora : '') + (f.cargo ? ', ' + esc(f.cargo) : '') : n < 0 ? (tip ? 'Solía vencer el ' : 'Venció el ') + corta(v).replace(/^\S+\s/, '') : n === 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : (tip ? 'Suele vencer el ' : 'Vence el ') + corta(v).replace(/^\S+\s/, '')}</small>${!f.importe && !pa && ultimoDe(s) ? `<small class="dim">${ultimoDe(s, x => $$(Math.round(x)))}</small>` : ''}</span>${pa ? reg : (s.cuenta && s.auto !== 'Sí' ? copiarCuenta(s.cuenta, 'Cuenta') : '') + `<div class="bots">${irAPagar(f, s, `data-a="irPagar" data-id="${esc(f.id)}"`)}${reg}</div>`}</div>`;
 }
 
 // ---------- pantallas ----------
@@ -444,7 +516,7 @@ function listar() {
 }
 const CUEN = {
   pagos() {
-    const pe = E.facturas.filter(f => f.estado === 'Pendiente' && f.vence && difer(E.hoy, limite(f)) <= 31).sort((a, b) => limite(a) < limite(b) ? -1 : 1), n = f => difer(E.hoy, limite(f)), pa = E.facturas.filter(f => f.estado === 'Pagada').sort((a, b) => a.pagadaEl < b.pagadaEl ? 1 : -1).slice(0, 30);
+    const pe = E.facturas.filter(f => f.estado === 'Pendiente' && f.vence && difer(E.hoy, limite(f)) <= 31).sort((a, b) => limite(a) < limite(b) ? -1 : 1), n = f => difer(E.hoy, limite(f)), pa = E.facturas.filter(f => f.estado === 'Pagada').sort((a, b) => a.pagadaEl + a.pagadaHora < b.pagadaEl + b.pagadaHora ? 1 : -1).slice(0, 30);
     const g = (t, l) => l.length ? sub(t, suma(l, 'importe') ? $$(Math.floor(suma(l, 'importe'))) : '') + `<div class="lis">${l.map(filaPago).join('')}</div>` : '';
     return (g('Vencidos', pe.filter(f => n(f) < 0)) + g('Próximos 7 días', pe.filter(f => n(f) >= 0 && n(f) <= 7)) + g('Más adelante', pe.filter(f => n(f) > 7)) || '<p class="nota">No hay nada para pagar en los próximos 31 días.</p>') + tecla('Cargar un vencimiento', 'factura', '', 'g') + (pa.length ? `<details class="card"><summary>Pagados<span>${pa.length}</span></summary>${pa.map(filaPago).join('')}</details>` : '');
   },
@@ -597,16 +669,34 @@ function dibujar(html, accion, arriba = true) {
   if (adentro() && c && !$('#form .pie [data-a=paso2]')) c.insertAdjacentHTML('beforeend', `<button type="button" class="t i atr" aria-label="Volver" data-a="volver">${ic('izq', 23)}</button>`);
   if (arriba) d.scrollTop = 0; G.selectores($('#form'));
 }
-function abrirDlg() { const d = $('#dlg'); if (d.open) return; if (!S.fijo) { nivel = N.pila.length; N.entra(salir) } d.showModal(); d.focus() } // el foco va a la ventana: si no, el primer botón aparece marcado
+function abrirDlg() { const d = $('#dlg'); if (d.open) return; if (!S.fijo) { nivel = N.pila.length; N.entra(salir) } d.showModal(); d.focus(); marcarG() } // el foco va a la ventana: si no, el primer botón aparece marcado
 // Antes de pasar a otra pantalla del formulario: guarda esta tal como está, con lo escrito
 function dentro(f) { const s = S, nodos = [...$('#form').childNodes], y = $('#dlg').scrollTop, { enviar, paso } = S, v = f || (() => { if (S !== s && S.sucio) { guardaBorrador(); avisaBorrador() } S = s; S.enviar = enviar; S.paso = paso; $('#form').replaceChildren(...nodos); const ok = $('#ok'); if (ok) { ok.disabled = false; ok.textContent = ok.dataset.t || ok.textContent } $('#dlg').scrollTop = y; G.selectores($('#form')); S.alVolver && S.alVolver() }); v.ficha = s.ficha; N.entra(v) }
 // Volver un paso; si no hay de dónde (se retomó un borrador), hace f
 const unoAtras = f => adentro() ? N.a(N.pila.length - 1) : f();
-function cerrarDlg() { const n = nivel, d = $('#dlg'), t = $('#toast'); nivel = null; if (d.contains(t)) document.body.append(t); if (d.open) d.close(); if (n !== null) N.olvida(n) }
+function cerrarDlg() { const n = nivel, d = $('#dlg'), t = $('#toast'); nivel = null; if (d.contains(t)) document.body.append(t); if (d.open) d.close(); marcarG(); if (n !== null) N.olvida(n) }
 const guardaBorrador = () => borrador = { s: S, nodos: [...$('#form').childNodes], y: $('#dlg').scrollTop, t: $('#form h1').textContent, enviar: S.enviar }, avisaBorrador = () => toast('Quedó sin guardar', 'Seguir', seguir);
 function salir() { // cerrar sin guardar: si había algo escrito, se puede retomar
   const b = S.sucio; if (b) guardaBorrador(); cerrarDlg(); if (b) avisaBorrador();
 }
+// Lo que se guarda de fondo: se ve que está en camino y, si no se pudo, queda a la vista hasta revisarlo. No se pierde lo escrito
+let fallidos = [];
+function marcarG() {
+  const x = $('#guarda'), d = $('#dlg'), f = fallidos[0]; if (!x) return; const donde = d.open ? d : document.body; if (x.parentNode !== donde) donde.prepend(x); x.hidden = !guardando && !f; x.classList.toggle('mal', !!f);
+  const h = f ? `<span><b>No se guardó: ${esc(f.t)}</b><small>${esc(f.sobre ? f.sobre + '. ' : '')}${esc(f.error)}</small></span>${tecla(fallidos.length > 1 ? `Revisar (${fallidos.length})` : 'Revisar', 'revisarG')}` : '<span>Guardando…</span>';
+  if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h }
+}
+function deFondo(p, b) { // b: el formulario tal como se mandó
+  marcarG();
+  p.then(() => { marcarG(); if (!$('#toast').hidden && $('#toast button')) return; // hay un aviso que espera respuesta: no se lo tapa
+    b.nueva && res(b.nueva) ? toast('Reserva guardada', 'Ver', () => res(b.nueva) && ($('#dlg').open ? 0 : formVer(res(b.nueva)))) : toast(esDemo ? 'Listo (en la demo no se guarda)' : 'Guardado');
+  }, e => { if (e.message !== FALTA) fallidos.push({ ...b, error: e.message }); marcarG() });
+}
+function revisarG() { // vuelve a abrir lo que no se guardó, con lo escrito. Si hay otro formulario abierto, al terminar se vuelve a ese
+  const f = fallidos.shift(); if (!f) return; const encima = $('#dlg').open; if (encima) dentro();
+  S = f.s; S.enviar = f.enviar; S.sucio = true; S.encima = encima; $('#form').replaceChildren(...f.nodos); if (!adentro()) $('#form .atr')?.remove(); abrirDlg(); $('#dlg').scrollTop = f.y; marcarG(); error(Error(f.error));
+}
+addEventListener('beforeunload', e => { if (guardando || fallidos.length) e.preventDefault() });
 function seguir() { const b = borrador; if (!b) return; if ($('#dlg').open && S.ficha) dentro(); borrador = null; S = b.s; S.enviar = b.enviar; $('#form').replaceChildren(...b.nodos); if (!adentro()) $('#form .atr')?.remove(); const ok = $('#ok'); if (ok) ok.disabled = false; $('#toast').hidden = true; abrirDlg(); $('#dlg').scrollTop = b.y }
 const abrir = (titulo, cuerpo, accion, boton) => dibujar(`<div class="cue">${cab(titulo, cerrarB)}${cuerpo}</div>${boton ? pie(enviarB(boton)) : ''}`, accion);
 const elegirDepto = () => `<div class="in"><div>Departamento</div><div id="deps">${filtros('depto', S.depto)}</div></div>`;
@@ -724,17 +814,24 @@ function formCobrar(r) {
   S = { cobroId: uid('C') };
   abrir('Registrar cobro', `<div class="eleg" style="${ct(r.depto)}"><span><b>${esc(r.nombre)}</b>${esc(r.depto)}</span><span style="text-align:right">debe<b>${$$(r.saldo)}</b></span></div>${plata('importe', 'Cuánto cobraste', r.saldo)}`, () => pedir('cobrar', { id: r.id, cobroId: S.cobroId, importe: num($('#importe').value) }), 'Registrar cobro');
 }
-function formPagar(f) {
-  const s = srvDe(f), pa = f.estado === 'Pagada'; S = {};
-  abrir(pa ? 'Corregir pago' : 'Registrar pago', `<div class="eleg" style="${ct(f.depto)}"><span><b>${esc(f.servicio)}</b>${esc(f.depto)}</span><span style="text-align:right">${f.origen === 'Fecha típica' ? 'suele vencer' : 'vence'}<b>${corta(f.vence)}</b></span></div>${f.vence2 || s.nota ? `<p class="dim" style="padding:0 6px">${f.vence2 ? 'Segundo vencimiento: ' + corta(f.vence2) + '. ' : ''}${s.nota ? esc(s.nota) + '.' : ''}</p>` : ''}${plata('importe', 'Cuánto se pagó', f.importe, 'Opcional')}<p class="dim" style="padding:0 6px">Si no sabés el monto, dejalo vacío.${s.ultimo ? ' La última vez fue ' + $$(s.ultimo) + '.' : ''}</p><div class="ops">${pa ? tecla('No estaba pagado', 'deshacer', `data-id="${esc(f.id)}"`) : tecla('Cambiar fecha o importe', 'fecha', `data-id="${esc(f.id)}"`) + tecla('Este mes no se paga', 'omitir', `data-id="${esc(f.id)}"`)}</div>`, () => pedir('pagarFactura', { id: f.id, importe: num($('#importe').value) }), pa ? 'Guardar monto' : 'Registrar pago');
+function formPagar(f, fue) { // fue: tocó "Ir a pagar", así que esto es lo que encuentra al volver del sitio
+  const s = srvDe(f), pa = f.estado === 'Pagada', auto = s.auto === 'Sí', u = pa ? '' : f.importe && !s.ultimoPago ? '' : ultimoDe(s), dice = [auto ? 'Se paga por débito automático: el monto es opcional.' : '', u && u + '.'].filter(Boolean).join(' '); S = {};
+  abrir(pa ? 'Corregir pago' : 'Registrar pago', `<div class="eleg" style="${ct(f.depto)}"><span><b>${esc(f.servicio)}</b>${esc(f.depto)}</span><span style="text-align:right">${f.origen === 'Fecha típica' ? 'suele vencer' : 'vence'}<b>${corta(f.vence)}</b></span></div>${fue ? '<p class="nota"><b>¿Ya pagaste?</b><br>Anotá el monto y queda registrado.</p>' : ''}${f.vence2 || s.nota ? `<p class="dim" style="padding:0 6px">${f.vence2 ? 'Segundo vencimiento: ' + corta(f.vence2) + '. ' : ''}${s.nota ? esc(s.nota) + '.' : ''}</p>` : ''}${pa || auto ? '' : (s.cuenta ? `<div class="lis"><div class="srv"><span style="flex:1"><small class="dim">Número de cuenta</small><b style="overflow-wrap:anywhere">${esc(s.cuenta)}</b></span>${copiarCuenta(s.cuenta, 'Copiar')}</div></div>` : '') + irAPagar(f, s)}${plata('importe', 'Cuánto se pagó', f.importe, auto ? 'Opcional' : '$')}${dice ? `<p class="dim" style="padding:0 6px">${dice}</p>` : ''}<div class="ops">${pa ? tecla('No estaba pagado', 'deshacer', `data-id="${esc(f.id)}"`) : tecla('Cambiar fecha', 'fecha', `data-id="${esc(f.id)}"`) + tecla('Este mes no se paga', 'omitir', `data-id="${esc(f.id)}"`)}</div>${pa ? '<p class="dim" style="padding:0 6px">Al corregir cambia solo el monto. Queda la fecha y la persona del pago.</p>' : ''}`, () => pedir('pagarFactura', { id: f.id, importe: num($('#importe').value) }), pa ? 'Guardar monto' : 'Registrar pago');
+}
+const LINK_IN = 'inputmode="url" autocapitalize="off" spellcheck="false"', leerLinkPago = () => { const l = $('#link').value.trim(); if (l && !linkOk(l)) throw Error('El link tiene que empezar con https:// y no tener espacios. Copialo entero desde el navegador.'); return l };
+function formLink(s) {
+  S = {};
+  abrir('Link para pagar', `<div class="eleg" style="${ct(s.depto)}"><span><b>${esc(s.servicio)}</b>${esc(s.depto)}</span></div>${campo('link', 'Dirección de la página', s.link, LINK_IN + ' placeholder="https://"')}<p class="dim" style="padding:0 6px">Abrí en el navegador la página donde se paga, copiá la dirección entera y pegala acá. Después aparece el botón "Ir a pagar".</p>`, () => {
+    const link = leerLinkPago(); if (!link) throw Error('Pegá la dirección de la página.'); return pedir('guardarLink', { id: s.id, link });
+  }, 'Guardar link');
 }
 function formServicio(s, d) {
   S = { id: s ? s.id : uid('S'), depto: s ? s.depto : d };
-  abrir(s ? esc(s.servicio) : 'Agregar un servicio', `<div class="eleg" style="${ct(S.depto)}"><b>${esc(S.depto)}</b></div>${campo('servicio', 'Nombre', s ? s.servicio : '')}<div class="dos">${campo('dia', 'Día en que suele vencer', s ? s.dia : '', 'type="number" min="1" max="31" inputmode="numeric"')}${campo('meses', 'Meses (vacío: todos)', s ? s.meses : '', 'placeholder="2,4,6"')}</div>${campo('cuenta', 'Número de cuenta', s ? s.cuenta : '')}${campo('nota', 'Nota', s ? s.nota : '')}<div class="card"><label class="tog"><input type="checkbox" id="auto"${s && s.auto === 'Sí' ? ' checked' : ''}>Se paga por débito automático</label><label class="tog"><input type="checkbox" id="activo"${!s || s.activo !== 'No' ? ' checked' : ''}>Controlar este servicio</label></div>${s && s.fechas ? `<p class="dim" style="padding:0 6px">Fechas exactas ya cargadas: ${esc(String(s.fechas).split(', ').map(x => corta(x)).join('; '))}</p>` : ''}`,
-    () => pedir('guardarServicio', { id: S.id, depto: S.depto, ...campos('servicio dia meses cuenta nota', ''), auto: $('#auto').checked ? 'Sí' : 'No', activo: $('#activo').checked ? 'Sí' : 'No' }), 'Guardar servicio');
+  abrir(s ? esc(s.servicio) : 'Agregar un servicio', `<div class="eleg" style="${ct(S.depto)}"><b>${esc(S.depto)}</b></div>${campo('servicio', 'Nombre', s ? s.servicio : '')}<div class="dos">${campo('dia', 'Día en que suele vencer', s ? s.dia : '', 'type="number" min="1" max="31" inputmode="numeric"')}${campo('meses', 'Meses (vacío: todos)', s ? s.meses : '', 'placeholder="2,4,6"')}</div>${campo('cuenta', 'Número de cuenta', s ? s.cuenta : '')}${campo('link', 'Link para pagar', s ? s.link : '', LINK_IN + ' placeholder="https://"')}${s && s.linkSiempre ? '<p class="dim" style="padding:0 6px">Si lo dejás vacío, se usa la página de pagos de la empresa.</p>' : ''}${campo('nota', 'Nota', s ? s.nota : '')}<div class="card"><label class="tog"><input type="checkbox" id="auto"${s && s.auto === 'Sí' ? ' checked' : ''}>Se paga por débito automático</label><label class="tog"><input type="checkbox" id="activo"${!s || s.activo !== 'No' ? ' checked' : ''}>Controlar este servicio</label></div><div class="conauto">${s && s.ultimoMail ? `<p class="dim" style="padding:0 6px">Último importe: ${$$(s.ultimoMail)}. Sale de la factura que llegó al mail.</p>` : plata('estimado', 'Cuánto se debita', s && s.ultimo) + '<p class="dim" style="padding:0 6px">Con este importe se calculan los costos en Números.</p>'}</div>${s && s.fechas ? `<p class="dim" style="padding:0 6px">Fechas exactas ya cargadas: ${esc(String(s.fechas).split(', ').map(x => corta(x)).join('; '))}</p>` : ''}`,
+    () => pedir('guardarServicio', { id: S.id, depto: S.depto, ...campos('servicio dia meses cuenta nota', ''), link: leerLinkPago(), ...($('#auto').checked && $('#estimado') ? { estimado: num($('#estimado').value) } : {}), auto: $('#auto').checked ? 'Sí' : 'No', activo: $('#activo').checked ? 'Sí' : 'No' }), 'Guardar servicio');
 }
 // ---------- personas: quién entra, sus avisos y sus calendarios ----------
-const AVISOS = { llegadas: ['Llegadas', 'El día anterior, a las 9'], vencimientos: ['Vencimientos', '48 horas antes, a las 9'], libres: ['Días sin alquilar', 'Una semana antes, a las 9'] };
+const AVISOS = { llegadas: ['Llegadas', 'El día anterior, a las 9'], vencimientos: ['Vencimientos', '48 horas antes, el día que vence y 5 días después si falta el pago, a las 9'], libres: ['Días sin alquilar', 'Una semana antes, a las 9'] };
 const cuentaDe = m => E.vinculados.find(v => v.id === m), CORREO_IN = 'type="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="nombre@ejemplo.com"';
 const filaV = v => `<button type="button" class="srv" data-a="cuentaV" data-v="${esc(v.id)}" style="--c:var(--tile);--t:var(--ink);color:var(--ink)"><span class="ico">${ic('persona', 23)}</span><span><b>${esc(v.quien || v.id)}</b><small class="dim" style="overflow-wrap:anywhere">${[v.administra === 'Sí' ? 'Administra' : '', v.celulares.length ? pl(v.celulares.length, 'aparato', 'aparatos') : v.entro ? 'Sin aparatos abiertos' : 'Todavía no entró'].filter(Boolean).join('. ')}</small></span>${ic('der', 22)}</button>`;
 const NOMBRE_IN = 'autocapitalize="words" maxlength="40"';
@@ -778,7 +875,7 @@ function formAjustes() {
 }
 function formFactura(f) {
   S = { id: f ? f.id : uid('F'), depto: f ? f.depto : filtro, servicio: f ? f.servicio : '' };
-  abrir(f ? 'Cambiar fecha o importe' : 'Cargar un vencimiento', (f ? `<div class="eleg" style="${ct(f.depto)}"><span><b>${esc(f.servicio)}</b>${esc(f.depto)}</span></div>` : elegirDepto() + opciones('servicio', 'Servicio', [...new Set(E.servicios.map(s => s.servicio))])) + plata('importe', 'Importe, si lo sabés', f && f.importe) + campo('vence', 'Vence', f ? f.vence : '', 'type="date"'), () => pedir('guardarFactura', { id: S.id, depto: S.depto, servicio: S.servicio, importe: num($('#importe').value), vence: $('#vence').value }), 'Guardar');
+  abrir(f ? 'Cambiar fecha' : 'Cargar un vencimiento', (f ? `<div class="eleg" style="${ct(f.depto)}"><span><b>${esc(f.servicio)}</b>${esc(f.depto)}</span></div>` : elegirDepto() + opciones('servicio', 'Servicio', [...new Set(E.servicios.map(s => s.servicio))])) + (f ? '' : plata('importe', 'Importe, si lo sabés')) + campo('vence', 'Vence', f ? f.vence : '', 'type="date"'), () => pedir('guardarFactura', { id: S.id, depto: S.depto, servicio: S.servicio, ...(f ? {} : { importe: num($('#importe').value) }), vence: $('#vence').value }), 'Guardar');
 }
 function formGasto(c) {
   S = { id: uid('G'), depto: filtro, concepto: c || '' };
@@ -788,7 +885,7 @@ function formGasto(c) {
 const FALTA = 'Hay que entrar.', aparato = () => /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computadora';
 let estrena = false; // entró por primera vez: falta mostrarle la bienvenida
 function afuera(e) { // quien entre después empieza de cero, en Hoy
-  const mail = e && E ? E.yo.mail : ''; llave = ''; LS.set('llave', ''); borrador = null; estrena = false; vista = 'hoy'; cuenta = 'pagos'; filtro = busca = dia = ''; $('#toast').hidden = true; pantallaEntrar(e || '', mail);
+  const mail = e && E ? E.yo.mail : ''; llave = ''; LS.set('llave', ''); borrador = null; fallidos = []; marcarG(); estrena = false; vista = 'hoy'; cuenta = 'pagos'; filtro = busca = dia = ''; $('#toast').hidden = true; pantallaEntrar(e || '', mail);
 }
 // El código pedido se recuerda 10 minutos: al ir a buscarlo al mail, el celular puede recargar la página
 const pendiente = () => { const [mail, t] = (LS.get('codigo') || '').split('|'), s = Date.now() - t; return mail && s >= 0 && s < 6e5 ? { mail, cuando: +t } : null };
@@ -842,15 +939,22 @@ const HACER = {
   fechaR: b => { const x = b.dataset.v, r = S.r; S.duda = 0; if (!r.entrada || r.salida || x <= r.entrada) { r.entrada = x; r.salida = '' } else r.salida = x; paso(1, false); $(`#form [data-v="${x}"][data-a=fechaR]`).focus({ preventScroll: true }) },
   sumar: b => { const d = +b.dataset.v, n = Math.min(20, Math.max(1, (+S.r.personas || (d > 0 ? 0 : 2)) + d)); S.r.personas = n; $('#npers').textContent = n; G.salto($('#npers'), d) }, precio: b => { S.r.porNoche = +b.dataset.v; paso(3, false) },
   sena: b => { S.r.sena = Math.round(cuentas().alq * b.dataset.v / 100); $('[data-r=sena]').value = S.r.sena ? $$(S.r.sena) : ''; resumen() },
-  ver: b => formVer(res(b.dataset.id)), cobrar: b => formCobrar(res(b.dataset.id)), pagar: b => formPagar(fac(b.dataset.id)), fecha: b => formFactura(fac(b.dataset.id)), factura: () => formFactura(), gasto: b => formGasto(b.dataset.c), servicio: b => formServicio(E.servicios.find(s => s.id === b.dataset.id), b.dataset.d), ajustes: () => formAjustes(), cerrar: salir,
+  ver: b => formVer(res(b.dataset.id)), cobrar: b => formCobrar(res(b.dataset.id)), pagar: b => formPagar(fac(b.dataset.id)), irPagar: b => formPagar(fac(b.dataset.id), true), linkPago: b => formLink(E.servicios.find(s => s.id === b.dataset.id)),
+  copiar: async b => { const v = b.dataset.v; toast(await copiarTexto(v) ? 'Copiado: ' + v : 'No se pudo copiar. El número es ' + v) }, fecha: b => formFactura(fac(b.dataset.id)), factura: () => formFactura(), gasto: b => formGasto(b.dataset.c), servicio: b => formServicio(E.servicios.find(s => s.id === b.dataset.id), b.dataset.d), ajustes: () => formAjustes(), cerrar: salir, revisarG: () => revisarG(),
   omitir: b => hacer(b, 'omitirFactura', { id: b.dataset.id }, 'Listo, este mes no se avisa', () => pedir('deshacerPago', { id: b.dataset.id }).then(() => toast('Volvió a pendiente')).catch(e => toast(e.message))), deshacer: b => hacer(b, 'deshacerPago', { id: b.dataset.id }, 'Volvió a pendiente'),
   borrarGasto: b => seguro(b) && hacer(b, 'borrarGasto', { id: b.dataset.id }, 'Gasto borrado'), borrarCobro: b => seguro(b) && hacer(b, 'borrarCobro', { id: b.dataset.id }, 'Cobro borrado'),
   cancelar: b => seguro(b) && hacer(b, 'cancelarReserva', { id: b.dataset.id }, 'Reserva cancelada'), renombrar: b => hacer(b, 'renombrarDepto', { viejo: b.dataset.v, nuevo: b.previousElementSibling.value }, 'Nombre cambiado'),
   depto: b => { S.sucio = true; S.depto = b.dataset.v; $('#deps').innerHTML = filtros('depto', S.depto) }, op: b => { S.sucio = true; S[b.dataset.k] = b.dataset.v; marcar(b) }
 };
+// Dentro de la página de Google el permiso para copiar puede no estar: ahí se copia como antes, desde un campo de texto
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true } catch {}
+  const d = $('#dlg'), x = document.createElement('textarea'); x.value = t; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;opacity:0'; (d.open ? d : document.body).append(x); x.select();
+  try { return document.execCommand('copy') } catch { return false } finally { x.remove() }
+}
 const seguro = b => { if (b.dataset.si) return true; b.dataset.si = 1; b.classList.add('rojo'); b.textContent = '¿Seguro? Tocá otra vez'; return false };
 // Las que cambian de pantalla dentro de un formulario abierto dejan anotada la anterior
-['reserva', 'editar', 'minuta', 'cobrar', 'fecha', 'gasto', 'factura'].forEach(k => { const f = HACER[k]; HACER[k] = b => { if ($('#dlg').open) dentro(); f(b) } });
+['reserva', 'editar', 'minuta', 'cobrar', 'fecha', 'gasto', 'factura', 'linkPago'].forEach(k => { const f = HACER[k]; HACER[k] = b => { if ($('#dlg').open) dentro(); f(b) } });
 ['fechaR', 'sumar', 'yasena', 'precio', 'sena'].forEach(k => { const f = HACER[k]; HACER[k] = b => { S.sucio = true; f(b) } });
 function irA(v) { // Hoy es la raíz: desde cualquier sección, atrás vuelve ahí
   if (v === vista) { if (N.pila.length > 1) N.a(1); if (v === 'calendario' && dia !== E.hoy) irDia(E.hoy); return scrollTo({ top: 0, behavior: 'smooth' }) }
@@ -868,9 +972,15 @@ $('#form').addEventListener('input', e => {
 $('#form').addEventListener('input', e => { if (e.target.id !== 'pegado') return; botonPegar(); $('#err').hidden = true; if (e.inputType === 'insertFromPaste' || (e.data || '').length > 30) setTimeout(leerPegado, 60) });
 $('#form').addEventListener('submit', async e => {
   e.preventDefault(); if (!S.enviar) return; const b = $('#ok'), t = b.textContent; if (b.disabled) return; b.dataset.t = t; b.disabled = true; $('#err').hidden = true;
-  try { const p = S.enviar(); if (p === 'sigue') return; b.textContent = 'Guardando…'; const s = S, x = await p; if (x === 'sigue') return; s.sucio = false; if (s !== S) return;
-    const f = adentro() && N.pila.at(-1).ficha, n = S.r && !S.edita && S.id; if (f && res(f)) { N.olvida(N.pila.length - 1); formVer(res(f)) } else cerrarDlg();
-    n && res(n) ? toast('Reserva guardada', 'Ver', () => formVer(res(n))) : toast(esDemo ? 'Listo (en la demo no se guarda)' : 'Guardado');
+  try { const p = S.enviar(); if (p === 'sigue') return;
+    if (p.fondo) { // ya se ve cambiado: se cierra sin esperar
+      const s = S, f = adentro() && N.pila.at(-1).ficha; b.disabled = false;
+      const env = { s, nodos: [...$('#form').childNodes], y: $('#dlg').scrollTop, t: $('#form h1').textContent, sobre: s.r ? s.r.nombre : [...$('#form').querySelectorAll('.eleg b')].slice(0, 1).map(x => x.textContent).join(''), enviar: s.enviar, nueva: s.r && !s.edita && s.id };
+      s.sucio = false; if (f && res(f)) { N.olvida(N.pila.length - 1); formVer(res(f)) } else if (s.encima) unoAtras(cerrarDlg); else cerrarDlg();
+      return deFondo(p, env);
+    }
+    b.textContent = 'Guardando…'; const s = S, x = await p; if (x === 'sigue') return; s.sucio = false; if (s !== S) return;
+    cerrarDlg(); toast(esDemo ? 'Listo (en la demo no se guarda)' : 'Guardado');
   } catch (x) { b.disabled = false; b.textContent = t; error(x) }
 });
 // Escape o el atrás de Android con el formulario abierto: un paso, no todo
@@ -879,7 +989,7 @@ $('#dlg').addEventListener('close', () => { if (nivel !== null && !$('#dlg').ope
 $('#vista').addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; listar() } });
 $('#vista').addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.det; if (d) abiertos[e.target.open ? 'add' : 'delete'](d) }, true);
 addEventListener('resize', () => { if (E) { ajustarMes(); G.selectores(document) } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && E && !$('#dlg').open) pedir('estado').catch(() => {}) });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && E && !enVuelo && !$('#dlg').open) pedir('estado').catch(() => {}) });
 $('#demo').hidden = !esDemo;
 const arrancar = () => pedir('estado').then(() => {
   if (!esDemo) llega($('#vista'), 0, 14); const yo = estrena && cuentaDe(E.yo.mail); estrena = false; if (yo) formCuenta(yo, true); else leerLink();
